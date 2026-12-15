@@ -5,11 +5,11 @@ set ROOT ".."
 # Both variants use the same module names (tc_sram_impl, SRAM_1P_behavioral_bm_bist), so
 # these files are compiled without -incr: switching MBIST_FAULT always replaces them.
 if {![info exists MBIST_FAULT]} { set MBIST_FAULT 0 }
-set SEM_RTL "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy"
+set SEM_RTL "${ROOT}/rtl/SEM_PROJ_RTL/mbist"
 if {$MBIST_FAULT} {
     puts "INFO: compile_rtl.tcl: MBIST_FAULT=1, SRAM uses fault model (see mbist_fault_cfg_pkg.sv)"
-    set SRAM_CORE_MODEL "${ROOT}/rtl/RM_IHPSG13_1P_core_behavioral_bm_bist_fault_model.v"
-    set SRAM_IMPL_FILES [list "${SEM_RTL}/mbist_fault_cfg_pkg.sv" "${SEM_RTL}/tc_sram_impl_fault.sv"]
+    set SRAM_CORE_MODEL "${SEM_RTL}/fault_sim/RM_IHPSG13_1P_core_behavioral_bm_bist_fault_model.v"
+    set SRAM_IMPL_FILES [list "${SEM_RTL}/fault_sim/mbist_fault_cfg_pkg.sv" "${SEM_RTL}/fault_sim/tc_sram_impl_fault.sv"]
 } else {
     puts "INFO: compile_rtl.tcl: MBIST_FAULT=0, normal SRAM model"
     set SRAM_CORE_MODEL "${ROOT}/technology/verilog/RM_IHPSG13_1P_core_behavioral_bm_bist.v"
@@ -91,7 +91,8 @@ if {[catch { vlog -incr -sv \
     "${ROOT}/rtl/common_cells/serial_deglitch.sv" \
     "${ROOT}/rtl/common_cells/shift_reg.sv" \
     "${ROOT}/rtl/common_cells/shift_reg_gated.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/spill_register_flushable.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/spill_register_flushable.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/spill_register_flushable_isol.sv" \
     "${ROOT}/rtl/common_cells/stream_demux.sv" \
     "${ROOT}/rtl/common_cells/stream_filter.sv" \
     "${ROOT}/rtl/common_cells/stream_fork.sv" \
@@ -138,7 +139,8 @@ if {[catch { vlog -incr -sv \
     "${ROOT}/rtl/common_cells/lzc.sv" \
     "${ROOT}/rtl/common_cells/max_counter.sv" \
     "${ROOT}/rtl/common_cells/rstgen.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/spill_register.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/spill_register.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/spill_register_isol.sv" \
     "${ROOT}/rtl/common_cells/stream_delay.sv" \
     "${ROOT}/rtl/common_cells/stream_fifo.sv" \
     "${ROOT}/rtl/common_cells/stream_fork_dynamic.sv" \
@@ -180,16 +182,20 @@ if {[catch { vlog -incr -sv \
     "${ROOT}/rtl/obi/apb_to_obi.sv" \
     "${ROOT}/rtl/obi/obi_to_apb.sv" \
     "${ROOT}/rtl/obi/obi_atop_resolver.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/obi_cut.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/obi_multicut.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/jtag_tap_controller.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/obi_jtag_wrapper.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/obi_jtag_top.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/obi_cut.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/obi_cut_isol.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/obi_multicut.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/obi_multicut_isol.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/jtag/jtag_tap_controller.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/obi_jtag_wrapper.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/obi_jtag_wrapper_isol.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/obi_jtag_top.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/obi_jtag_top_isol.sv" \
     "${ROOT}/rtl/obi/obi_demux.sv" \
     "${ROOT}/rtl/obi/obi_err_sbr.sv" \
     "${ROOT}/rtl/obi/obi_mux.sv" \
     "${ROOT}/rtl/obi/obi_sram_shim.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/obi_xbar.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/isolation/obi_xbar.sv" \
 }]} {return 1}
 
 if {[catch { vlog -incr -sv \
@@ -384,7 +390,7 @@ if {[catch { vlog -incr -sv \
     "+define+SYNTHESIS" \
     "+define+SIMULATION" \
     "+incdir+${ROOT}/rtl/common_cells/include" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/jtag_test_simple.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/tb/jtag_test_simple.sv" \
 }]} {return 1}
 
 if {[catch { vlog -incr -sv \
@@ -401,10 +407,10 @@ if {[catch { vlog -incr -sv \
     "+define+SIMULATION" \
     "+incdir+${ROOT}/rtl/common_cells/include" \
     "+incdir+${ROOT}/rtl/obi/include" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/pkg_mgr.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/fifo.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/jtag_tap_controller.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/march_bist_controller.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/mbist/march_pkg.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/mbist/fifo.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/jtag/jtag_tap_controller.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/mbist/march_bist_controller.sv" \
 }]} {return 1}
 
 if {[catch { vlog -sv \
@@ -443,9 +449,9 @@ if {[catch { vlog -incr -sv \
     "+incdir+${ROOT}/rtl/common_cells/include" \
     "+incdir+${ROOT}/rtl/idma/include" \
     "+incdir+${ROOT}/rtl/obi/include" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/croc_pkg.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/soc/croc_pkg.sv" \
     "${ROOT}/rtl/user_pkg.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/soc_ctrl_regs_pkg.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/soc/soc_ctrl_regs_pkg.sv" \
     "${ROOT}/rtl/gpio/gpio_reg_pkg.sv" \
     "${ROOT}/rtl/clint/clint_reg_pkg.sv" \
     "${ROOT}/rtl/obi_timer/obi_timer_reg_pkg.sv" \
@@ -469,12 +475,12 @@ if {[catch { vlog -incr -sv \
     "+incdir+${ROOT}/rtl/obi/include" \
     "${ROOT}/rtl/core_wrap.sv" \
     "${ROOT}/rtl/bootrom/bootrom.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/soc_ctrl_regs.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/soc/soc_ctrl_regs.sv" \
     "${ROOT}/rtl/gpio/gpio_reg_top.sv" \
     "${ROOT}/rtl/gpio/gpio.sv" \
     "${ROOT}/rtl/clint/clint.sv" \
     "${ROOT}/rtl/obi_timer/obi_timer.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/croc_domain.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/soc/croc_domain.sv" \
     "${ROOT}/rtl/user_domain.sv" \
     "${ROOT}/rtl/croc_soc.sv" \
 }]} {return 1}
@@ -495,9 +501,9 @@ if {[catch { vlog -incr -sv \
     "+incdir+${ROOT}/rtl/common_cells/include" \
     "+incdir+${ROOT}/rtl/idma/include" \
     "+incdir+${ROOT}/rtl/obi/include" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/bndscan_jtag_wrapper.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/bndscan_jtag_top.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/croc_chip.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/bscan/bndscan_jtag_wrapper.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/bscan/bndscan_jtag_top.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/soc/croc_chip.sv" \
 }]} {return 1}
 
 if {[catch { vlog -incr -sv \
@@ -517,7 +523,7 @@ if {[catch { vlog -incr -sv \
     "+incdir+${ROOT}/rtl/idma/include" \
     "+incdir+${ROOT}/rtl/obi/include" \
     "${ROOT}/rtl/test/tb_croc_pkg.sv" \
-    "${ROOT}/rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/croc_vip.sv" \
+    "${ROOT}/rtl/SEM_PROJ_RTL/tb/croc_vip.sv" \
     "${ROOT}/rtl/test/tb_croc_soc.sv" \
     "${ROOT}/rtl/test/tb_croc_chip.sv" \
 }]} {return 1}
